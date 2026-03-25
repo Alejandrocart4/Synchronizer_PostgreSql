@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sincronizador</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dashboard de Sincronización</h1>
+            <p>Monitoreo de procesos Sync-IN y Sync-OUT</p>
+        </header>
+
+        <section class="cards">
+            <div class="card">
+                <h2>Último Sync-IN</h2>
+                <p><strong>Estado:</strong> <span id="status_in">{{ status.status_in }}</span></p>
+                <p><strong>Fecha:</strong> <span id="last_sync_in">{{ status.last_sync_in if status.last_sync_in else "Aún no ejecutado" }}</span></p>
+                <button id="btn-sync-in">Ejecutar Sync-IN</button>
+            </div>
+
+            <div class="card">
+                <h2>Último Sync-OUT</h2>
+                <p><strong>Estado:</strong> <span id="status_out">{{ status.status_out }}</span></p>
+                <p><strong>Fecha:</strong> <span id="last_sync_out">{{ status.last_sync_out if status.last_sync_out else "Aún no ejecutado" }}</span></p>
+                <button id="btn-sync-out">Ejecutar Sync-OUT</button>
+            </div>
+        </section>
+
+        <section class="output-section">
+            <h2>Salida del proceso</h2>
+            <pre id="output-box">Aquí aparecerá la salida del proceso ejecutado...</pre>
+        </section>
+
+        <section class="logs-section">
+            <h2>Logs recientes</h2>
+            <div id="logs-container">
+                {% if status.last_logs %}
+                    {% for log in status.last_logs %}
+                        <div class="log-item {{ log.type }}">
+                            <div class="log-header">
+                                <span class="log-type">{{ log.type|upper }}</span>
+                                <span class="log-time">{{ log.timestamp }}</span>
+                            </div>
+                            <div class="log-message">{{ log.message }}</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No hay logs registrados.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <script>
+        async function refreshStatus() {
+            const response = await fetch("/status");
+            const data = await response.json();
+
+            document.getElementById("status_in").textContent = data.status_in;
+            document.getElementById("status_out").textContent = data.status_out;
+            document.getElementById("last_sync_in").textContent = data.last_sync_in || "Aún no ejecutado";
+            document.getElementById("last_sync_out").textContent = data.last_sync_out || "Aún no ejecutado";
+
+            const logsContainer = document.getElementById("logs-container");
+            logsContainer.innerHTML = "";
+
+            if (data.last_logs && data.last_logs.length > 0) {
+                data.last_logs.forEach(log => {
+                    const logDiv = document.createElement("div");
+                    logDiv.className = `log-item ${log.type}`;
+
+                    logDiv.innerHTML = `
+                        <div class="log-header">
+                            <span class="log-type">${log.type.toUpperCase()}</span>
+                            <span class="log-time">${log.timestamp}</span>
+                        </div>
+                        <div class="log-message">${log.message.replace(/\n/g, "<br>")}</div>
+                    `;
+
+                    logsContainer.appendChild(logDiv);
+                });
+            } else {
+                logsContainer.innerHTML = "<p>No hay logs registrados.</p>";
+            }
+        }
+
+        async function runSync(endpoint, buttonId) {
+            const button = document.getElementById(buttonId);
+            const outputBox = document.getElementById("output-box");
+
+            button.disabled = true;
+            button.textContent = "Ejecutando...";
+            outputBox.textContent = "Procesando solicitud...";
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: "POST"
+                });
+
+                const result = await response.json();
+                outputBox.textContent = result.output || "Proceso finalizado.";
+
+                await refreshStatus();
+            } catch (error) {
+                outputBox.textContent = "Error al ejecutar el proceso: " + error;
+            } finally {
+                button.disabled = false;
+                button.textContent = endpoint.includes("in") ? "Ejecutar Sync-IN" : "Ejecutar Sync-OUT";
+            }
+        }
+
+        document.getElementById("btn-sync-in").addEventListener("click", () => {
+            runSync("/run-sync-in", "btn-sync-in");
+        });
+
+        document.getElementById("btn-sync-out").addEventListener("click", () => {
+            runSync("/run-sync-out", "btn-sync-out");
+        });
+
+        setInterval(refreshStatus, 5000);
+    </script>
+</body>
+</html>

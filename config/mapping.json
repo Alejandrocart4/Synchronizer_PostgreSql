@@ -1,0 +1,93 @@
+{
+  "master": {
+    "engine": "postgresql",
+    "database": "pagila",
+    "schema": "public"
+  },
+  "slave": {
+    "engine": "mariadb",
+    "database": "pagila_slave"
+  },
+  "tables_in": [
+    {
+      "master_table": "actor",
+      "slave_table": "actor",
+      "primary_key": ["actor_id"]
+    },
+    {
+      "master_table": "category",
+      "slave_table": "category",
+      "primary_key": ["category_id"]
+    },
+    {
+      "master_table": "language",
+      "slave_table": "language",
+      "primary_key": ["language_id"]
+    },
+    {
+      "master_table": "film",
+      "slave_table": "film",
+      "primary_key": ["film_id"]
+    },
+    {
+      "master_table": "film_actor",
+      "slave_table": "film_actor",
+      "primary_key": ["actor_id", "film_id"]
+    },
+    {
+      "master_table": "film_category",
+      "slave_table": "film_category",
+      "primary_key": ["film_id", "category_id"]
+    },
+    {
+      "master_table": "country",
+      "slave_table": "country",
+      "primary_key": ["country_id"]
+    },
+    {
+      "master_table": "city",
+      "slave_table": "city",
+      "primary_key": ["city_id"]
+    },
+    {
+      "master_table": "address",
+      "slave_table": "address",
+      "primary_key": ["address_id"]
+    },
+    {
+      "master_table": "store",
+      "slave_table": "store",
+      "primary_key": ["store_id"]
+    },
+    {
+      "master_table": "staff",
+      "slave_table": "staff",
+      "primary_key": ["staff_id"]
+    },
+    {
+      "master_table": "inventory",
+      "slave_table": "inventory",
+      "primary_key": ["inventory_id"]
+    }
+  ],
+  "tables_out": [
+    {
+      "slave_table": "customer",
+      "master_table": "customer",
+      "log_table": "customer_log",
+      "primary_key": ["customer_id"]
+    },
+    {
+      "slave_table": "rental",
+      "master_table": "rental",
+      "log_table": "rental_log",
+      "primary_key": ["rental_id"]
+    },
+    {
+      "slave_table": "payment",
+      "master_table": "payment",
+      "log_table": "payment_log",
+      "primary_key": ["payment_id"]
+    }
+  ]
+}
