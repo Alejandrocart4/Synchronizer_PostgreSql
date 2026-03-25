@@ -8,7 +8,7 @@
 </head>
 <body>
     <div class="container">
-        <header>
+        <header class="header">
             <h1>Dashboard de Sincronización</h1>
             <p>Monitoreo de procesos Sync-IN y Sync-OUT</p>
         </header>
@@ -29,13 +29,15 @@
             </div>
         </section>
 
-        <section class="output-section">
+        <section class="panel">
             <h2>Salida del proceso</h2>
-            <pre id="output-box">Aquí aparecerá la salida del proceso ejecutado...</pre>
+            <div id="output-box" class="output-box">
+                <div class="output-line output-neutral">Aquí aparecerá la salida del proceso ejecutado...</div>
+            </div>
         </section>
 
-        <section class="logs-section">
-            <h2>Logs recientes</h2>
+        <section class="panel">
+            <h2>Progreso y log de errores</h2>
             <div id="logs-container">
                 {% if status.last_logs %}
                     {% for log in status.last_logs %}
@@ -48,76 +50,111 @@
                         </div>
                     {% endfor %}
                 {% else %}
-                    <p>No hay logs registrados.</p>
+                    <p class="empty-message">No hay logs registrados.</p>
                 {% endif %}
             </div>
         </section>
     </div>
 
     <script>
+        function getLineClass(line) {
+            const trimmed = line.trim();
+
+            if (trimmed.startsWith("[ERROR]")) return "output-error";
+            if (trimmed.startsWith("[OK]")) return "output-success";
+            if (trimmed.startsWith("[WARN]")) return "output-warn";
+            if (trimmed.startsWith("[INFO]")) return "output-info";
+            if (trimmed.startsWith("[SYNC-IN]")) return "output-sync";
+            if (trimmed.startsWith("[SYNC-OUT]")) return "output-sync";
+            if (trimmed.startsWith("Resumen")) return "output-summary";
+            if (trimmed.startsWith("Tablas procesadas")) return "output-summary";
+            if (trimmed.startsWith("Total de registros")) return "output-summary";
+
+            return "output-neutral";
+        }
+
+        function renderOutput(text) {
+            const outputBox = document.getElementById("output-box");
+            outputBox.innerHTML = "";
+
+            const lines = (text || "").split("\n");
+
+            if (lines.length === 0 || (lines.length === 1 && lines[0].trim() === "")) {
+                outputBox.innerHTML = `<div class="output-line output-neutral">Sin salida disponible.</div>`;
+                return;
+            }
+
+            lines.forEach(line => {
+                const div = document.createElement("div");
+                div.className = `output-line ${getLineClass(line)}`;
+                div.textContent = line === "" ? " " : line;
+                outputBox.appendChild(div);
+            });
+        }
+
         async function refreshStatus() {
-            const response = await fetch("/status");
-            const data = await response.json();
+            try {
+                const response = await fetch("/status");
+                const data = await response.json();
 
-            document.getElementById("status_in").textContent = data.status_in;
-            document.getElementById("status_out").textContent = data.status_out;
-            document.getElementById("last_sync_in").textContent = data.last_sync_in || "Aún no ejecutado";
-            document.getElementById("last_sync_out").textContent = data.last_sync_out || "Aún no ejecutado";
+                document.getElementById("status_in").textContent = data.status_in;
+                document.getElementById("status_out").textContent = data.status_out;
+                document.getElementById("last_sync_in").textContent = data.last_sync_in || "Aún no ejecutado";
+                document.getElementById("last_sync_out").textContent = data.last_sync_out || "Aún no ejecutado";
 
-            const logsContainer = document.getElementById("logs-container");
-            logsContainer.innerHTML = "";
+                const logsContainer = document.getElementById("logs-container");
+                logsContainer.innerHTML = "";
 
-            if (data.last_logs && data.last_logs.length > 0) {
-                data.last_logs.forEach(log => {
-                    const logDiv = document.createElement("div");
-                    logDiv.className = `log-item ${log.type}`;
+                if (data.last_logs && data.last_logs.length > 0) {
+                    data.last_logs.forEach(log => {
+                        const logDiv = document.createElement("div");
+                        logDiv.className = `log-item ${log.type}`;
 
-                    logDiv.innerHTML = `
-                        <div class="log-header">
-                            <span class="log-type">${log.type.toUpperCase()}</span>
-                            <span class="log-time">${log.timestamp}</span>
-                        </div>
-                        <div class="log-message">${log.message.replace(/\n/g, "<br>")}</div>
-                    `;
+                        logDiv.innerHTML = `
+                            <div class="log-header">
+                                <span class="log-type">${log.type.toUpperCase()}</span>
+                                <span class="log-time">${log.timestamp}</span>
+                            </div>
+                            <div class="log-message">${log.message.replace(/\n/g, "<br>")}</div>
+                        `;
 
-                    logsContainer.appendChild(logDiv);
-                });
-            } else {
-                logsContainer.innerHTML = "<p>No hay logs registrados.</p>";
+                        logsContainer.appendChild(logDiv);
+                    });
+                } else {
+                    logsContainer.innerHTML = `<p class="empty-message">No hay logs registrados.</p>`;
+                }
+            } catch (error) {
+                console.error("Error actualizando estado:", error);
             }
         }
 
-        async function runSync(endpoint, buttonId) {
+        async function runSync(endpoint, buttonId, normalText) {
             const button = document.getElementById(buttonId);
-            const outputBox = document.getElementById("output-box");
 
             button.disabled = true;
             button.textContent = "Ejecutando...";
-            outputBox.textContent = "Procesando solicitud...";
+            renderOutput("Procesando solicitud...");
 
             try {
-                const response = await fetch(endpoint, {
-                    method: "POST"
-                });
-
+                const response = await fetch(endpoint, { method: "POST" });
                 const result = await response.json();
-                outputBox.textContent = result.output || "Proceso finalizado.";
 
+                renderOutput(result.output || "Proceso finalizado.");
                 await refreshStatus();
             } catch (error) {
-                outputBox.textContent = "Error al ejecutar el proceso: " + error;
+                renderOutput("Error al ejecutar el proceso: " + error);
             } finally {
                 button.disabled = false;
-                button.textContent = endpoint.includes("in") ? "Ejecutar Sync-IN" : "Ejecutar Sync-OUT";
+                button.textContent = normalText;
             }
         }
 
         document.getElementById("btn-sync-in").addEventListener("click", () => {
-            runSync("/run-sync-in", "btn-sync-in");
+            runSync("/run-sync-in", "btn-sync-in", "Ejecutar Sync-IN");
         });
 
         document.getElementById("btn-sync-out").addEventListener("click", () => {
-            runSync("/run-sync-out", "btn-sync-out");
+            runSync("/run-sync-out", "btn-sync-out", "Ejecutar Sync-OUT");
         });
 
         setInterval(refreshStatus, 5000);

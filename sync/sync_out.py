@@ -1,30 +1,42 @@
 import json
+import sys
 from pathlib import Path
 
 from db_connections import get_postgres_connection, get_mariadb_connection
 
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+
+
+def log_info(msg):
+    print(f"[INFO] {msg}")
+
+
+def log_ok(msg):
+    print(f"[OK] {msg}")
+
+
+def log_warn(msg):
+    print(f"[WARN] {msg}")
+
+
+def log_error(msg):
+    print(f"[ERROR] {msg}")
+
 
 def load_mapping() -> dict:
-    """
-    Carga el archivo mapping.json desde la carpeta config.
-    """
     current_file = Path(__file__).resolve()
     project_root = current_file.parent.parent
     mapping_path = project_root / "config" / "mapping.json"
 
     if not mapping_path.exists():
-        raise FileNotFoundError(
-            f"No se encontró el archivo mapping.json en la ruta: {mapping_path}"
-        )
+        raise FileNotFoundError(f"No se encontró mapping.json: {mapping_path}")
 
     with open(mapping_path, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
-def fetch_pending_logs(maria_cursor, log_table: str) -> list[tuple]:
-    """
-    Obtiene los registros pendientes de sincronización desde la tabla log.
-    """
+def fetch_pending_logs(maria_cursor, log_table: str):
     query = f"""
         SELECT log_id, operation_type, payload
         FROM {log_table}
@@ -35,230 +47,208 @@ def fetch_pending_logs(maria_cursor, log_table: str) -> list[tuple]:
     return maria_cursor.fetchall()
 
 
-def build_insert_query_postgres(table_name: str, columns: list[str]) -> str:
-    """
-    Construye un INSERT para PostgreSQL.
-    """
-    columns_sql = ", ".join(columns)
-    placeholders_sql = ", ".join(["%s"] * len(columns))
-
-    query = f"""
-        INSERT INTO public.{table_name} ({columns_sql})
-        VALUES ({placeholders_sql})
-    """
-    return query
-
-
-def build_update_query_postgres(table_name: str, columns: list[str], primary_keys: list[str]) -> str:
-    """
-    Construye un UPDATE para PostgreSQL usando las llaves primarias.
-    """
-    set_columns = [column for column in columns if column not in primary_keys]
-
-    set_clause = ", ".join([f"{column} = %s" for column in set_columns])
-    where_clause = " AND ".join([f"{pk} = %s" for pk in primary_keys])
-
-    query = f"""
-        UPDATE public.{table_name}
-        SET {set_clause}
-        WHERE {where_clause}
-    """
-    return query
-
-
-def build_delete_query_postgres(table_name: str, primary_keys: list[str]) -> str:
-    """
-    Construye un DELETE para PostgreSQL usando las llaves primarias.
-    """
-    where_clause = " AND ".join([f"{pk} = %s" for pk in primary_keys])
-
-    query = f"""
-        DELETE FROM public.{table_name}
-        WHERE {where_clause}
-    """
-    return query
-
-
-def record_exists_postgres(pg_cursor, table_name: str, primary_keys: list[str], payload: dict) -> bool:
-    """
-    Verifica si un registro ya existe en PostgreSQL.
-    """
-    where_clause = " AND ".join([f"{pk} = %s" for pk in primary_keys])
+def record_exists_postgres(pg_cursor, table_name, primary_keys, payload):
+    where = " AND ".join([f"{pk} = %s" for pk in primary_keys])
     values = tuple(payload[pk] for pk in primary_keys)
 
     query = f"""
         SELECT 1
         FROM public.{table_name}
-        WHERE {where_clause}
+        WHERE {where}
         LIMIT 1
     """
     pg_cursor.execute(query, values)
     return pg_cursor.fetchone() is not None
 
 
-def process_insert(pg_cursor, table_name: str, payload: dict, primary_keys: list[str]) -> None:
-    """
-    Procesa un INSERT. Si el registro ya existe, lo actualiza.
-    """
+def process_insert(pg_cursor, table, payload, pk):
     columns = list(payload.keys())
 
-    if record_exists_postgres(pg_cursor, table_name, primary_keys, payload):
-        process_update(pg_cursor, table_name, payload, primary_keys)
+    if record_exists_postgres(pg_cursor, table, pk, payload):
+        process_update(pg_cursor, table, payload, pk)
         return
 
-    values = tuple(payload[column] for column in columns)
-    query = build_insert_query_postgres(table_name, columns)
+    values = tuple(payload[col] for col in columns)
+    cols = ", ".join(columns)
+    placeholders = ", ".join(["%s"] * len(columns))
+
+    query = f"""
+        INSERT INTO public.{table} ({cols})
+        VALUES ({placeholders})
+    """
     pg_cursor.execute(query, values)
 
 
-def process_update(pg_cursor, table_name: str, payload: dict, primary_keys: list[str]) -> None:
-    """
-    Procesa un UPDATE.
-    """
-    columns = list(payload.keys())
-    set_columns = [column for column in columns if column not in primary_keys]
+def process_update(pg_cursor, table, payload, pk):
+    cols = list(payload.keys())
+    set_cols = [c for c in cols if c not in pk]
 
-    if not set_columns:
+    if not set_cols:
         return
 
-    set_values = [payload[column] for column in set_columns]
-    where_values = [payload[pk] for pk in primary_keys]
+    set_clause = ", ".join([f"{c} = %s" for c in set_cols])
+    where = " AND ".join([f"{k} = %s" for k in pk])
 
-    query = build_update_query_postgres(table_name, columns, primary_keys)
-    pg_cursor.execute(query, tuple(set_values + where_values))
+    values = [payload[c] for c in set_cols] + [payload[k] for k in pk]
 
-
-def process_delete(pg_cursor, table_name: str, payload: dict, primary_keys: list[str]) -> None:
-    """
-    Procesa un DELETE.
-    """
-    where_values = tuple(payload[pk] for pk in primary_keys)
-    query = build_delete_query_postgres(table_name, primary_keys)
-    pg_cursor.execute(query, where_values)
-
-
-def mark_log_as_synced(maria_cursor, maria_connection, log_table: str, log_id: int) -> None:
-    """
-    Marca un registro log como sincronizado.
-    """
     query = f"""
-        UPDATE {log_table}
+        UPDATE public.{table}
+        SET {set_clause}
+        WHERE {where}
+    """
+    pg_cursor.execute(query, tuple(values))
+
+
+def process_delete(pg_cursor, table, payload, pk):
+    where = " AND ".join([f"{k} = %s" for k in pk])
+    values = tuple(payload[k] for k in pk)
+
+    query = f"""
+        DELETE FROM public.{table}
+        WHERE {where}
+    """
+    pg_cursor.execute(query, values)
+
+
+def mark_synced(cursor, table, log_id):
+    query = f"""
+        UPDATE {table}
         SET synced = 1
         WHERE log_id = %s
     """
-    maria_cursor.execute(query, (log_id,))
-    maria_connection.commit()
+    cursor.execute(query, (log_id,))
 
 
-def sync_out_table(
-    pg_cursor,
-    pg_connection,
-    maria_cursor,
-    maria_connection,
-    table_name: str,
-    log_table: str,
-    primary_keys: list[str]
-) -> int:
-    """
-    Sincroniza una tabla OUT desde MariaDB hacia PostgreSQL.
-    """
-    pending_logs = fetch_pending_logs(maria_cursor, log_table)
+def cleanup_synced_logs(maria_cursor, maria_conn, log_tables):
+    total_deleted = 0
 
-    if not pending_logs:
-        print(f"[INFO] No hay registros pendientes en {log_table}.")
+    for log_table in log_tables:
+        count_query = f"""
+            SELECT COUNT(*)
+            FROM {log_table}
+            WHERE synced = 1
+        """
+        maria_cursor.execute(count_query)
+        rows_to_delete = maria_cursor.fetchone()[0]
+
+        delete_query = f"""
+            DELETE FROM {log_table}
+            WHERE synced = 1
+        """
+        maria_cursor.execute(delete_query)
+
+        if rows_to_delete > 0:
+            log_ok(f"{log_table}: {rows_to_delete} registros eliminados.")
+        else:
+            log_info(f"{log_table}: no había registros sincronizados para eliminar.")
+
+        total_deleted += rows_to_delete
+
+    maria_conn.commit()
+
+    print("\nResumen limpieza de logs")
+    print(f"Total de registros eliminados: {total_deleted}")
+
+
+def sync_out_table(pg_cursor, pg_conn, maria_cursor, maria_conn, table, log_table, pk):
+    logs = fetch_pending_logs(maria_cursor, log_table)
+
+    if not logs:
+        log_info(f"No hay registros pendientes en {log_table}.")
         return 0
 
-    processed_count = 0
+    count = 0
 
-    for log_id, operation_type, payload in pending_logs:
-        if isinstance(payload, str):
-            payload_data = json.loads(payload)
-        else:
-            payload_data = payload
+    for log_id, op, payload in logs:
+        payload = json.loads(payload) if isinstance(payload, str) else payload
 
-        if operation_type == "INSERT":
-            process_insert(pg_cursor, table_name, payload_data, primary_keys)
+        if op == "INSERT":
+            process_insert(pg_cursor, table, payload, pk)
 
-        elif operation_type == "UPDATE":
-            payload_data.pop("old_customer_id", None)
-            payload_data.pop("old_rental_id", None)
-            payload_data.pop("old_payment_id", None)
-            process_update(pg_cursor, table_name, payload_data, primary_keys)
+        elif op == "UPDATE":
+            payload.pop("old_customer_id", None)
+            payload.pop("old_rental_id", None)
+            payload.pop("old_payment_id", None)
+            process_update(pg_cursor, table, payload, pk)
 
-        elif operation_type == "DELETE":
-            process_delete(pg_cursor, table_name, payload_data, primary_keys)
+        elif op == "DELETE":
+            process_delete(pg_cursor, table, payload, pk)
 
         else:
-            raise ValueError(
-                f"Tipo de operación no soportado en {log_table}: {operation_type}"
-            )
+            log_warn(f"Operación desconocida en {log_table}: {op}")
+            continue
 
-        pg_connection.commit()
-        mark_log_as_synced(maria_cursor, maria_connection, log_table, log_id)
-        processed_count += 1
+        pg_conn.commit()
+        mark_synced(maria_cursor, log_table, log_id)
+        maria_conn.commit()
+        count += 1
 
-    print(f"[OK] Tabla OUT sincronizada: {log_table} -> {table_name} | Registros: {processed_count}")
-    return processed_count
+    log_ok(f"{log_table} -> {table} | Registros: {count}")
+    return count
 
 
-def sync_out() -> None:
-    """
-    Ejecuta la sincronización OUT completa desde MariaDB (SLAVE)
-    hacia PostgreSQL (MASTER).
-    """
+def sync_out():
     mapping = load_mapping()
-    tables_out = mapping.get("tables_out", [])
+    tables = mapping.get("tables_out", [])
 
-    postgres_conn = None
-    mariadb_conn = None
+    pg_conn = None
+    maria_conn = None
 
     try:
-        postgres_conn = get_postgres_connection()
-        mariadb_conn = get_mariadb_connection()
+        pg_conn = get_postgres_connection()
+        maria_conn = get_mariadb_connection()
 
-        pg_cursor = postgres_conn.cursor()
-        maria_cursor = mariadb_conn.cursor()
+        pg_cursor = pg_conn.cursor()
+        maria_cursor = maria_conn.cursor()
 
         total_tables = 0
         total_rows = 0
+        log_tables = []
 
-        for table_map in tables_out:
-            slave_table = table_map["slave_table"]
-            master_table = table_map["master_table"]
-            log_table = table_map["log_table"]
-            primary_keys = table_map["primary_key"]
+        for t in tables:
+            slave = t["slave_table"]
+            master = t["master_table"]
+            log_table = t["log_table"]
+            pk = t["primary_key"]
 
-            print(f"[SYNC-OUT] Iniciando sincronización de {slave_table} ...")
-            rows_count = sync_out_table(
+            log_tables.append(log_table)
+
+            print(f"[SYNC-OUT] {slave}")
+
+            rows = sync_out_table(
                 pg_cursor,
-                postgres_conn,
+                pg_conn,
                 maria_cursor,
-                mariadb_conn,
-                master_table,
+                maria_conn,
+                master,
                 log_table,
-                primary_keys
+                pk
             )
+
             total_tables += 1
-            total_rows += rows_count
+            total_rows += rows
 
         print("\nResumen Sync-OUT")
         print(f"Tablas procesadas: {total_tables}")
         print(f"Total de registros sincronizados: {total_rows}")
 
-    except Exception as exc:
-        if postgres_conn is not None:
-            postgres_conn.rollback()
-        if mariadb_conn is not None:
-            mariadb_conn.rollback()
-        print(f"[ERROR] Falló la sincronización OUT: {exc}")
+        print("\n[LIMPIEZA-LOGS] Iniciando limpieza de logs sincronizados...")
+        cleanup_synced_logs(maria_cursor, maria_conn, log_tables)
+
+    except Exception as e:
+        if pg_conn:
+            pg_conn.rollback()
+        if maria_conn:
+            maria_conn.rollback()
+
+        log_error(f"Fallo en Sync-OUT: {e}")
         raise
 
     finally:
-        if postgres_conn is not None and not postgres_conn.closed:
-            postgres_conn.close()
-
-        if mariadb_conn is not None and mariadb_conn.is_connected():
-            mariadb_conn.close()
+        if pg_conn and not pg_conn.closed:
+            pg_conn.close()
+        if maria_conn and maria_conn.is_connected():
+            maria_conn.close()
 
 
 if __name__ == "__main__":

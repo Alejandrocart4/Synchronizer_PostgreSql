@@ -1,7 +1,53 @@
 {
-    "last_sync_in": "2026-03-24 13:28:18",
-    "last_sync_out": "2026-03-24 13:28:28",
+    "last_sync_in": "2026-03-25 15:46:50",
+    "last_sync_out": "2026-03-25 15:50:32",
     "status_in": "Éxito",
     "status_out": "Éxito",
-    "last_logs": []
+    "last_logs": [
+        {
+            "timestamp": "2026-03-25 15:50:35",
+            "type": "success",
+            "message": "Sync-OUT ejecutado correctamente.\n\n[SYNC-OUT] customer\n[OK] customer_log -> customer | Registros: 1\n[SYNC-OUT] rental\n[INFO] No hay registros pendientes en rental_log.\n[SYNC-OUT] payment\n[INFO] No hay registros pendientes en payment_log.\n\nResumen Sync-OUT\nTablas procesadas: 3\nTotal de registros sincronizados: 1\n\n[LIMPIEZA-LOGS] Iniciando limpieza de logs sincronizados...\n[OK] customer_log: 1 registros eliminados.\n[INFO] rental_log: no había registros sincronizados para eliminar.\n[INFO] payment_log: no había registros sincronizados para eliminar.\n\nResumen limpieza de logs\nTotal de registros eliminados: 1"
+        },
+        {
+            "timestamp": "2026-03-25 15:47:12",
+            "type": "success",
+            "message": "Sync-OUT ejecutado correctamente.\n\n[SYNC-OUT] customer\n[INFO] No hay registros pendientes en customer_log.\n[SYNC-OUT] rental\n[INFO] No hay registros pendientes en rental_log.\n[SYNC-OUT] payment\n[INFO] No hay registros pendientes en payment_log.\n\nResumen Sync-OUT\nTablas procesadas: 3\nTotal de registros sincronizados: 0\n\n[LIMPIEZA-LOGS] Iniciando limpieza de logs sincronizados...\n[INFO] customer_log: no había registros sincronizados para eliminar.\n[INFO] rental_log: no había registros sincronizados para eliminar.\n[INFO] payment_log: no había registros sincronizados para eliminar.\n\nResumen limpieza de logs\nTotal de registros eliminados: 0"
+        },
+        {
+            "timestamp": "2026-03-25 15:46:56",
+            "type": "success",
+            "message": "Sync-IN ejecutado correctamente.\n\n[SYNC-IN] actor\n[OK] actor -> actor | Registros: 200\n[SYNC-IN] category\n[OK] category -> category | Registros: 16\n[SYNC-IN] language\n[OK] language -> language | Registros: 6\n[SYNC-IN] film\n[WARN] film ignora columnas: fulltext\n[OK] film -> film | Registros: 1000\n[SYNC-IN] film_actor\n[OK] film_actor -> film_actor | Registros: 5462\n[SYNC-IN] film_category\n[OK] film_category -> film_category | Registros: 1000\n[SYNC-IN] country\n[OK] country -> country | Registros: 109\n[SYNC-IN] city\n[OK] city -> city | Registros: 600\n[SYNC-IN] address\n[OK] address -> address | Registros: 603\n[SYNC-IN] store\n[OK] store -> store | Registros: 2\n[SYNC-IN] staff\n[OK] staff -> staff | Registros: 2\n[SYNC-IN] inventory\n[OK] inventory -> inventory | Registros: 4581\n\nResumen Sync-IN\nTablas procesadas: 12\nTotal de registros sincronizados: 13581"
+        },
+        {
+            "timestamp": "2026-03-25 13:14:42",
+            "type": "success",
+            "message": "Sync-OUT ejecutado correctamente.\n\n[SYNC-OUT] customer\n[INFO] No hay registros pendientes en customer_log.\n[SYNC-OUT] rental\n[INFO] No hay registros pendientes en rental_log.\n[SYNC-OUT] payment\n[INFO] No hay registros pendientes en payment_log.\n\nResumen Sync-OUT\nTablas procesadas: 3\nTotal de registros sincronizados: 0"
+        },
+        {
+            "timestamp": "2026-03-25 13:14:26",
+            "type": "success",
+            "message": "Sync-IN ejecutado correctamente.\n\n[SYNC-IN] actor\n[OK] actor -> actor | Registros: 200\n[SYNC-IN] category\n[OK] category -> category | Registros: 16\n[SYNC-IN] language\n[OK] language -> language | Registros: 6\n[SYNC-IN] film\n[WARN] film ignora columnas: fulltext\n[OK] film -> film | Registros: 1000\n[SYNC-IN] film_actor\n[OK] film_actor -> film_actor | Registros: 5462\n[SYNC-IN] film_category\n[OK] film_category -> film_category | Registros: 1000\n[SYNC-IN] country\n[OK] country -> country | Registros: 109\n[SYNC-IN] city\n[OK] city -> city | Registros: 600\n[SYNC-IN] address\n[OK] address -> address | Registros: 603\n[SYNC-IN] store\n[OK] store -> store | Registros: 2\n[SYNC-IN] staff\n[OK] staff -> staff | Registros: 2\n[SYNC-IN] inventory\n[OK] inventory -> inventory | Registros: 4581\n\nResumen Sync-IN\nTablas procesadas: 12\nTotal de registros sincronizados: 13581"
+        },
+        {
+            "timestamp": "2026-03-25 13:01:00",
+            "type": "success",
+            "message": "Sync-OUT ejecutado correctamente.\n\n[SYNC-OUT] customer\n[INFO] No hay registros pendientes en customer_log.\n[SYNC-OUT] rental\n[INFO] No hay registros pendientes en rental_log.\n[SYNC-OUT] payment\n[INFO] No hay registros pendientes en payment_log.\n\nResumen Sync-OUT\nTablas procesadas: 3\nTotal de registros sincronizados: 0"
+        },
+        {
+            "timestamp": "2026-03-25 13:00:48",
+            "type": "success",
+            "message": "Sync-IN ejecutado correctamente.\n\n[SYNC-IN] actor\n[OK] actor -> actor | Registros: 200\n[SYNC-IN] category\n[OK] category -> category | Registros: 16\n[SYNC-IN] language\n[OK] language -> language | Registros: 6\n[SYNC-IN] film\n[WARN] film ignora columnas: fulltext\n[OK] film -> film | Registros: 1000\n[SYNC-IN] film_actor\n[OK] film_actor -> film_actor | Registros: 5462\n[SYNC-IN] film_category\n[OK] film_category -> film_category | Registros: 1000\n[SYNC-IN] country\n[OK] country -> country | Registros: 109\n[SYNC-IN] city\n[OK] city -> city | Registros: 600\n[SYNC-IN] address\n[OK] address -> address | Registros: 603\n[SYNC-IN] store\n[OK] store -> store | Registros: 2\n[SYNC-IN] staff\n[OK] staff -> staff | Registros: 2\n[SYNC-IN] inventory\n[OK] inventory -> inventory | Registros: 4581\n\nResumen Sync-IN\nTablas procesadas: 12\nTotal de registros sincronizados: 13581"
+        },
+        {
+            "timestamp": "2026-03-25 12:51:41",
+            "type": "success",
+            "message": "Sync-OUT ejecutado correctamente.\n\n[SYNC-OUT] Iniciando sincronizaci�n de customer ...\n[INFO] No hay registros pendientes en customer_log.\n[SYNC-OUT] Iniciando sincronizaci�n de rental ...\n[INFO] No hay registros pendientes en rental_log.\n[SYNC-OUT] Iniciando sincronizaci�n de payment ...\n[INFO] No hay registros pendientes en payment_log.\n\nResumen Sync-OUT\nTablas procesadas: 3\nTotal de registros sincronizados: 0"
+        },
+        {
+            "timestamp": "2026-03-25 12:51:27",
+            "type": "success",
+            "message": "Sync-IN ejecutado correctamente.\n\n[SYNC-IN] Iniciando sincronizaci�n de actor ...\n[OK] Tabla sincronizada: actor -> actor | Columnas: 4 | Registros: 200\n[SYNC-IN] Iniciando sincronizaci�n de category ...\n[OK] Tabla sincronizada: category -> category | Columnas: 3 | Registros: 16\n[SYNC-IN] Iniciando sincronizaci�n de language ...\n[OK] Tabla sincronizada: language -> language | Columnas: 3 | Registros: 6\n[SYNC-IN] Iniciando sincronizaci�n de film ...\n[WARN] Columnas ignoradas en film porque no existen en MariaDB: fulltext\n[OK] Tabla sincronizada: film -> film | Columnas: 13 | Registros: 1000\n[SYNC-IN] Iniciando sincronizaci�n de film_actor ...\n[OK] Tabla sincronizada: film_actor -> film_actor | Columnas: 3 | Registros: 5462\n[SYNC-IN] Iniciando sincronizaci�n de film_category ...\n[OK] Tabla sincronizada: film_category -> film_category | Columnas: 3 | Registros: 1000\n[SYNC-IN] Iniciando sincronizaci�n de country ...\n[OK] Tabla sincronizada: country -> country | Columnas: 3 | Registros: 109\n[SYNC-IN] Iniciando sincronizaci�n de city ...\n[OK] Tabla sincronizada: city -> city | Columnas: 4 | Registros: 600\n[SYNC-IN] Iniciando sincronizaci�n de address ...\n[OK] Tabla sincronizada: address -> address | Columnas: 8 | Registros: 603\n[SYNC-IN] Iniciando sincronizaci�n de store ...\n[OK] Tabla sincronizada: store -> store | Columnas: 4 | Registros: 2\n[SYNC-IN] Iniciando sincronizaci�n de staff ...\n[OK] Tabla sincronizada: staff -> staff | Columnas: 11 | Registros: 2\n[SYNC-IN] Iniciando sincronizaci�n de inventory ...\n[OK] Tabla sincronizada: inventory -> inventory | Columnas: 4 | Registros: 4581\n\nResumen Sync-IN\nTablas procesadas: 12\nTotal de registros sincronizados: 13581"
+        }
+    ]
 }
