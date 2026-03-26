@@ -162,6 +162,7 @@ Se desarrolló una interfaz web utilizando:
 
 - **Flask (Python)**
 - HTML + CSS + JavaScript
+- En esta parte del dashboard se hizo con ayuda de AI
 
 ---
 
@@ -183,7 +184,7 @@ Se desarrolló una interfaz web utilizando:
 - Configuración dinámica (`mapping.json`)  
 - Dashboard interactivo  
 - Limpieza automática de logs  
-- Manejo de errores  
+- Manejo de errores
 
 ---
 
